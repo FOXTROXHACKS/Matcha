@@ -14,6 +14,9 @@ local BITE_DELAY    = 0.15
 local CLOSE_DELAY   = 0.8
 local CLOSE_EVERY   = 0.6
 
+local PRESS_E_ON_CLOSE = true
+local E_KEY = 0x45   -- E
+
 state.enabled = START_ENABLED
 
 local function say(msg)
@@ -37,6 +40,25 @@ local function keyDown()
     return false
 end
 
+local warnedKey = false
+local function tapKey(code, name)
+    if type(keypress) ~= "function" or type(keyrelease) ~= "function" then
+        if not warnedKey then
+            warnedKey = true
+            print("keypress/keyrelease no existen: no se puede presionar E")
+        end
+        return false
+    end
+    local arg = code
+    if not pcall(keypress, arg) then
+        arg = name
+        if not pcall(keypress, arg) then return false end
+    end
+    task.wait(0.05)
+    pcall(keyrelease, arg)
+    return true
+end
+
 local function rd(addr)
     local ok, v = pcall(memory_read, "double", addr)
     if ok and type(v) == "number" and v == v then return v end
@@ -55,6 +77,11 @@ end
 
 local function click()
     mouse1press(); task.wait(0.04); mouse1release()
+end
+
+local function closeCatch()
+    click()
+    if PRESS_E_ON_CLOSE then tapKey(E_KEY, "E") end
 end
 
 local base = findBase()
@@ -103,7 +130,7 @@ task.spawn(function()
                 if action == "bite" and now - since > BITE_DELAY and now - lastClick > 0.4 then
                     click(); lastClick = os.clock()
                 elseif action == "hold_up" and now - since > CLOSE_DELAY and now - lastClick > CLOSE_EVERY then
-                    click(); lastClick = os.clock()
+                    closeCatch(); lastClick = os.clock()
                 elseif action == "" and now - since > CAST_DELAY then
                     mouse1press(); task.wait(CAST_CHARGE); mouse1release()
                     since = os.clock()
