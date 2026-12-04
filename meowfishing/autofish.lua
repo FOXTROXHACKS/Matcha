@@ -1,15 +1,41 @@
 if _G.MeowAutoReel then _G.MeowAutoReel.running = false end
-local state = { running = true }
+local state = { running = true, enabled = true }
 _G.MeowAutoReel = state
 local player = game:GetService("Players").LocalPlayer
 
 local ZONE_A, ZONE_B = 256, 160
+local TOGGLE_KEY    = 0x58   -- X
+local START_ENABLED = true
+
 local AUTO_CAST     = true
-local CAST_DELAY    = 1.0   -- pause in idle before throwing
-local CAST_CHARGE   = 0.62   -- cast charge time
-local BITE_DELAY    = 0.15  -- wait after fish bite
-local CLOSE_DELAY   = 0.8   -- wait before close click
-local CLOSE_EVERY   = 0.6   -- retry close popup
+local CAST_DELAY    = 1.0
+local CAST_CHARGE   = 0.62
+local BITE_DELAY    = 0.15
+local CLOSE_DELAY   = 0.8
+local CLOSE_EVERY   = 0.6
+
+state.enabled = START_ENABLED
+
+local function say(msg)
+    print(msg)
+    if type(notify) == "function" then
+        pcall(notify, msg, "Meow AutoFish", 3)
+    end
+end
+
+local keyArg
+local function keyDown()
+    if type(iskeypressed) ~= "function" then return false end
+    if keyArg ~= nil then
+        local ok, r = pcall(iskeypressed, keyArg)
+        return ok and r == true
+    end
+    for _, a in ipairs({ TOGGLE_KEY, "X" }) do
+        local ok = pcall(iskeypressed, a)
+        if ok then keyArg = a break end
+    end
+    return false
+end
 
 local function rd(addr)
     local ok, v = pcall(memory_read, "double", addr)
@@ -32,11 +58,24 @@ local function click()
 end
 
 local base = findBase()
-local wasReeling, pressed = false, false
+print("tension address:", base)
+if type(iskeypressed) ~= "function" then
+    print("iskeypressed not found: the X toggle won't work")
+end
+say("AutoFish loaded (" .. (state.enabled and "ON" or "OFF") .. ") - press X to toggle")
+
+local wasReeling, pressed, keyWas = false, false, false
 local lastAction, since, lastClick = nil, os.clock(), 0
 
 task.spawn(function()
     while state.running and _G.MeowAutoReel == state do
+        local k = isrbxactive() and keyDown()
+        if k and not keyWas then
+            state.enabled = not state.enabled
+            say("AutoFish " .. (state.enabled and "ON" or "OFF"))
+        end
+        keyWas = k
+
         local c = player.Character
         local action = c and c:GetAttribute("Action") or ""
         local reeling = action == "reel"
@@ -47,34 +86,36 @@ task.spawn(function()
             lastAction, since = action, now
         end
 
-        if reeling and not wasReeling then
-            local t = base and rd(base)
-            if not t or t < -0.01 or t > 1.01 then
-                base = findBase()
+        if state.enabled then
+            if reeling and not wasReeling then
+                local t = base and rd(base)
+                if not t or t < -0.01 or t > 1.01 then
+                    base = findBase()
+                end
+            end
+
+            if reeling and base and isrbxactive() then
+                local t, a, b = rd(base), rd(base + ZONE_A), rd(base + ZONE_B)
+                if t and a and b then down = t < (a + b) / 2 end
+            end
+
+            if not reeling and AUTO_CAST and isrbxactive() then
+                if action == "bite" and now - since > BITE_DELAY and now - lastClick > 0.4 then
+                    click(); lastClick = os.clock()
+                elseif action == "hold_up" and now - since > CLOSE_DELAY and now - lastClick > CLOSE_EVERY then
+                    click(); lastClick = os.clock()
+                elseif action == "" and now - since > CAST_DELAY then
+                    mouse1press(); task.wait(CAST_CHARGE); mouse1release()
+                    since = os.clock()
+                end
             end
         end
-
-        if reeling and base and isrbxactive() then
-            local t, a, b = rd(base), rd(base + ZONE_A), rd(base + ZONE_B)
-            if t and a and b then down = t < (a + b) / 2 end
-        end
         wasReeling = reeling
-
         if down ~= pressed then
             if down then mouse1press() else mouse1release() end
             pressed = down
         end
 
-        if not reeling and AUTO_CAST and isrbxactive() then
-            if action == "bite" and now - since > BITE_DELAY and now - lastClick > 0.4 then
-                click(); lastClick = os.clock()
-            elseif action == "hold_up" and now - since > CLOSE_DELAY and now - lastClick > CLOSE_EVERY then
-                click(); lastClick = os.clock()
-            elseif action == "" and now - since > CAST_DELAY then
-                mouse1press(); task.wait(CAST_CHARGE); mouse1release()
-                since = os.clock()
-            end
-        end
         task.wait(0.015)
     end
     mouse1release()
