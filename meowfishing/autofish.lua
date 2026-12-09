@@ -16,13 +16,33 @@ local CLOSE_EVERY   = 0.6
 
 local PRESS_E_ON_CLOSE = true
 local E_KEY = 0x45   -- E
-
 state.enabled = START_ENABLED
+------------------------------DEBUG
+local DEBUG_KEY = 0x5A -- Z
+local DEBUG_START_ENABLED = true --disable it before updating
+local debugEnabled = DEBUG_START_ENABLED
+local debugKeyWas = false
+------------------------------DEBUG
+local function debugKeyDown()
+    if type(iskeypressed) ~= "function" then
+        return false
+    end
+
+    for _, key in ipairs({ DEBUG_KEY, "Z" }) do
+        local ok, result = pcall(iskeypressed, key)
+
+        if ok and result == true then
+            return true
+        end
+    end
+
+    return false
+end--debug
 
 local function say(msg)
     print(msg)
     if type(notify) == "function" then
-        pcall(notify, msg, "Meow AutoFish v1", 3)
+        pcall(notify, msg, "Meow AutoFish v1.1", 3)
     end
 end
 
@@ -65,6 +85,8 @@ local function rd(addr)
     return nil
 end
 
+
+
 local function findBase()
     local ok, res = pcall(findgc, "canLose", { tension = "number" })
     if ok and type(res) == "table" then
@@ -82,6 +104,25 @@ end
 local function closeCatch()
     click()
     if PRESS_E_ON_CLOSE then tapKey(E_KEY, "E") end
+end
+
+
+local function getFishingWord()
+    local ok, result = pcall(function()
+        local gui = player:FindFirstChild("PlayerGui")
+        local hud = gui and gui:FindFirstChild("FishingHud")
+        local cast = hud and hud:FindFirstChild("Cast")
+        local face = cast and cast:FindFirstChild("ChatFace")
+        local word = face and face:FindFirstChild("Word")
+
+        return word and word.Text
+    end)
+
+    if not ok or type(result) ~= "string" then
+        return ""
+    end
+
+    return result:match("^%s*(.-)%s*$"):lower()
 end
 
 local base = findBase()
@@ -102,10 +143,28 @@ task.spawn(function()
             say("AutoFish " .. (state.enabled and "ON" or "OFF"))
         end
         keyWas = k
+------------------------------DEBUG
+        local z = isrbxactive() and debugKeyDown()
+        if z and not debugKeyWas then
+            debugEnabled = not debugEnabled
+            print("[DEBUG] " .. (debugEnabled and "ENABLED" or "DISABLED"))
+            if debugEnabled then
+                lastDebugState = getFishingWord()
+                print("[DEBUG] Current state: " .. tostring(lastDebugState))
+            else
+                lastDebugState = nil
+            end
+        end
+        debugKeyWas = z
 
-        local c = player.Character
-        local action = c and c:GetAttribute("Action") or ""
+        if debugEnabled and action ~= lastDebugState then
+            lastDebugState = action
+            print("[DEBUG] State changed: " .. tostring(action))
+        end
+------------------------------DEBUG
+        local action = getFishingWord()
         local reeling = action == "reel"
+
         local down = false
         local now = os.clock()
 
@@ -126,12 +185,12 @@ task.spawn(function()
                 if t and a and b then down = t < (a + b) / 2 end
             end
 
-            if not reeling and AUTO_CAST and isrbxactive() then
-                if action == "bite" and now - since > BITE_DELAY and now - lastClick > 0.4 then
+            if not reeling and AUTO_CAST and isrbxactive() then  --now they canged names, hook! = bite, ok = catch, cast or Bag it = cast again
+                if action == "hook!" and now - since > BITE_DELAY and now - lastClick > 0.4 then
                     click(); lastClick = os.clock()
-                elseif action == "hold_up" and now - since > CLOSE_DELAY and now - lastClick > CLOSE_EVERY then
+                elseif action == "ok" and now - since > CLOSE_DELAY and now - lastClick > CLOSE_EVERY then
                     closeCatch(); lastClick = os.clock()
-                elseif action == "" and now - since > CAST_DELAY then
+                elseif (action == "cast" or action == "bag it") and now - since > CAST_DELAY then
                     mouse1press(); task.wait(CAST_CHARGE); mouse1release()
                     since = os.clock()
                 end
