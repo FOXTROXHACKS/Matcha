@@ -22,7 +22,7 @@ state.enabled = START_ENABLED
 local function say(msg)
     print(msg)
     if type(notify) == "function" then
-        pcall(notify, msg, "Meow AutoFish", 3)
+        pcall(notify, msg, "Meow AutoFish v1", 3)
     end
 end
 
