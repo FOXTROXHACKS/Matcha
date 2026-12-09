@@ -1,3 +1,5 @@
+ScriptVersion = "v1.2"
+
 if _G.MeowAutoReel then _G.MeowAutoReel.running = false end
 local state = { running = true, enabled = true }
 _G.MeowAutoReel = state
@@ -43,7 +45,7 @@ end--debug
 local function say(msg)
     print(msg)
     if type(notify) == "function" then
-        pcall(notify, msg, "Meow AutoFish", 3)
+        pcall(notify, msg, "Meow AutoFish "..ScriptVersion, 3)
     end
 end
 
