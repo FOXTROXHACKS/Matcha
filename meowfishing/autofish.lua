@@ -19,9 +19,10 @@ local E_KEY = 0x45   -- E
 state.enabled = START_ENABLED
 ------------------------------DEBUG
 local DEBUG_KEY = 0x5A -- Z
-local DEBUG_START_ENABLED = true --disable it before updating
+local DEBUG_START_ENABLED = false
 local debugEnabled = DEBUG_START_ENABLED
 local debugKeyWas = false
+local lastDebugState = nil
 ------------------------------DEBUG
 local function debugKeyDown()
     if type(iskeypressed) ~= "function" then
@@ -42,7 +43,7 @@ end--debug
 local function say(msg)
     print(msg)
     if type(notify) == "function" then
-        pcall(notify, msg, "Meow AutoFish v1.1", 3)
+        pcall(notify, msg, "Meow AutoFish", 3)
     end
 end
 
@@ -143,30 +144,31 @@ task.spawn(function()
             say("AutoFish " .. (state.enabled and "ON" or "OFF"))
         end
         keyWas = k
+
+        local action = getFishingWord()
+        local reeling = action == "reel"
+
+        local down = false
+        local now = os.clock()
+
 ------------------------------DEBUG
         local z = isrbxactive() and debugKeyDown()
         if z and not debugKeyWas then
             debugEnabled = not debugEnabled
             print("[DEBUG] " .. (debugEnabled and "ENABLED" or "DISABLED"))
             if debugEnabled then
-                lastDebugState = getFishingWord()
-                print("[DEBUG] Current state: " .. tostring(lastDebugState))
+                lastDebugState = action
+                print("[DEBUG] Current state: " .. tostring(action))
             else
                 lastDebugState = nil
             end
         end
         debugKeyWas = z
-
         if debugEnabled and action ~= lastDebugState then
             lastDebugState = action
             print("[DEBUG] State changed: " .. tostring(action))
         end
 ------------------------------DEBUG
-        local action = getFishingWord()
-        local reeling = action == "reel"
-
-        local down = false
-        local now = os.clock()
 
         if action ~= lastAction then
             lastAction, since = action, now
@@ -185,7 +187,7 @@ task.spawn(function()
                 if t and a and b then down = t < (a + b) / 2 end
             end
 
-            if not reeling and AUTO_CAST and isrbxactive() then  --now they canged names, hook! = bite, ok = catch, cast or Bag it = cast again
+            if not reeling and AUTO_CAST and isrbxactive() then  --now canged names, hook! = bite, ok = catch, cast or Bag it = cast again
                 if action == "hook!" and now - since > BITE_DELAY and now - lastClick > 0.4 then
                     click(); lastClick = os.clock()
                 elseif action == "ok" and now - since > CLOSE_DELAY and now - lastClick > CLOSE_EVERY then
