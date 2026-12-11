@@ -1,4 +1,4 @@
-ScriptVersion = "v1.2"
+ScriptVersion = "v1.3"
 
 if _G.MeowAutoReel then _G.MeowAutoReel.running = false end
 local state = { running = true, enabled = true }
@@ -10,11 +10,11 @@ local TOGGLE_KEY    = 0x58   -- X
 local START_ENABLED = true
 
 local AUTO_CAST     = true
-local CAST_DELAY    = 1.0
+local CAST_DELAY    = 0.01
 local CAST_CHARGE   = 0.62
-local BITE_DELAY    = 0.15
-local CLOSE_DELAY   = 0.8
-local CLOSE_EVERY   = 0.6
+local BITE_DELAY    = 0.01
+local CLOSE_DELAY   = 0.01
+local CLOSE_EVERY   = 0.01
 
 local PRESS_E_ON_CLOSE = true
 local E_KEY = 0x45   -- E
