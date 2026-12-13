@@ -1,18 +1,18 @@
-if _G.FishDoubleClick then _G.FishDoubleClick.running = false end
-task.wait(0.15)
-_G.FishDoubleClick = { running = true }
-
-local player = game:GetService("Players").LocalPlayer
-
 -- ==========================================
 -- CONFIG
 -- ==========================================
 local LOGS = false
+local COLOR_LOGS = false -- true = print RGB + fav/non-fav status for every scanned fish
 
-local CONFIG = {--not working atm
-	IgnoreFavorites = true, -- skip heart color [200, 86, 107]
-	NameMode = "Ignore",    -- "Ignore" | "Only" | "None"
-	Names = {
+local CONFIG = {
+	CM = {--works
+		Enabled = true,
+		Rule = "Under", -- "Under" | "UnderOrEqual" | "Over" | "OverOrEqual"
+		Value = 200,
+	},
+	IgnoreFavorites = true, -- skip favorite color [200, 86, 107] (doesnt work propperly)
+	NameMode = "Ignore",    -- "Ignore" | "Only" | "None" 
+	Names = {--works
 		"Papewing Dragon",
 		"Tidesaw",
 		"Wing Dragon",
@@ -22,27 +22,33 @@ local CONFIG = {--not working atm
 		"AnchorHead",
 		"Mammoth Fish",
 	},
-	CM = {
-		Enabled = true,
-		Rule = "Under", -- "Under" | "UnderOrEqual" | "Over" | "OverOrEqual"
-		Value = 100,
-	},
 }
 
+if _G.FishDoubleClick then _G.FishDoubleClick.running = false end
+task.wait(0.15)
+_G.FishDoubleClick = { running = true }
+
+local player = game:GetService("Players").LocalPlayer
+
 local FAV_RGB = { 200, 86, 107 }
-local TOLERANCE = 3
+local TOLERANCE = 4
 local PASSES = 2
 local START_DELAY = 3
-local SCROLL_TICKS = -6
-local SCROLL_UP_TICKS = 20
-local SCROLL_UP_STEPS = 14
-local MAX_EMPTY_SCROLLS = 5
+local SCROLL_TICKS = -2
+local SCROLL_SETTLE_DELAY = 0.22
+local SCROLL_UP_TICKS = 10
+local SCROLL_UP_STEPS = 24
+local MAX_EMPTY_SCROLLS = 12
 local MAX_RETRIES = 2
-local MAX_ROUNDS = 120
+local MAX_ROUNDS = 250
 local YOURS_PATH = "HudShop.Holder.Sheet.SellSide.Yours"
 
 local function log(msg)
 	if LOGS then print(msg) end
+end
+
+local function logColor(msg)
+	if LOGS and COLOR_LOGS then print(msg) end
 end
 
 local NAME_SET = {}
@@ -101,14 +107,63 @@ local function isVisibleInBox(gui, box)
 	return cx >= bp.X + 4 and cx <= bp.X + bs.X - 4 and cy >= bp.Y + 4 and cy <= bp.Y + bs.Y - 4
 end
 
-local function isFavorite(face)
-	local heart = face and face:FindFirstChild("Heart")
-	if not heart or prop(heart, "Visible") == false then return false end
-	local col = prop(heart, "ImageColor3") or prop(heart, "BackgroundColor3")
-	if not col then return false end
-	return math.abs(col.R * 255 - FAV_RGB[1]) <= TOLERANCE
-		and math.abs(col.G * 255 - FAV_RGB[2]) <= TOLERANCE
-		and math.abs(col.B * 255 - FAV_RGB[3]) <= TOLERANCE
+local function toRGB255(col)
+	if not col then return nil end
+	local t = typeof and typeof(col) or type(col)
+	if t == "Color3" or t == "userdata" then
+		local r, g, b = safe(function() return col.R, col.G, col.B end)
+		if r and g and b then
+			local scale = (r <= 1 and g <= 1 and b <= 1) and 255 or 1
+			return math.round(r * scale), math.round(g * scale), math.round(b * scale)
+		end
+	elseif t == "table" then
+		local r = col.R or col.r or col[1]
+		local g = col.G or col.g or col[2]
+		local b = col.B or col.b or col[3]
+		if type(r) == "number" and type(g) == "number" and type(b) == "number" then
+			local scale = (r <= 1 and g <= 1 and b <= 1) and 255 or 1
+			return math.round(r * scale), math.round(g * scale), math.round(b * scale)
+		end
+	end
+	return nil
+end
+
+local function isFavRGB(r, g, b)
+	if not r then return false end
+	return math.abs(r - FAV_RGB[1]) <= TOLERANCE
+		and math.abs(g - FAV_RGB[2]) <= TOLERANCE
+		and math.abs(b - FAV_RGB[3]) <= TOLERANCE
+end
+
+-- Returns: isFav (bool), labelStatus (string: "FAV" | "NON-FAV" | "NO-COLOR")
+local function inspectColor(face, nameLbl)
+	local r, g, b = toRGB255(nameLbl and prop(nameLbl, "TextColor3"))
+	local src = "FishName"
+
+	if not r and face then
+		for _, d in ipairs(safe(function() return face:GetDescendants() end) or {}) do
+			r, g, b = toRGB255(prop(d, "TextColor3"))
+			if r then
+				src = tostring(prop(d, "Name") or "Desc")
+				break
+			end
+		end
+	end
+
+	if not r then
+		local heart = face and face:FindFirstChild("Heart")
+		if heart and prop(heart, "Visible") ~= false then
+			r, g, b = toRGB255(prop(heart, "ImageColor3") or prop(heart, "BackgroundColor3"))
+			if r then src = "Heart" end
+		end
+	end
+
+	if not r then
+		return false, "NO-COLOR (nil)"
+	end
+
+	local fav = isFavRGB(r, g, b)
+	return fav, string.format("%s [%s RGB(%d,%d,%d)]", fav and "FAV" or "NON-FAV", src, r, g, b)
 end
 
 local function getCM(face)
@@ -119,9 +174,8 @@ local function getCM(face)
 	return num and tonumber(num) or nil
 end
 
-local function matchCM(face)
+local function matchCM(cm)
 	if not CONFIG.CM.Enabled then return true end
-	local cm = getCM(face)
 	if not cm then return false end
 	local r, v = CONFIG.CM.Rule, CONFIG.CM.Value
 	if r == "Under" then return cm < v end
@@ -137,9 +191,24 @@ local function matchName(name)
 	return CONFIG.NameMode == "None"
 end
 
-local function shouldClick(face, name)
-	if CONFIG.IgnoreFavorites and isFavorite(face) then return false end
-	return matchName(name) and matchCM(face)
+local function shouldClick(face, nameLbl, name)
+	local cm = getCM(face)
+	local isFav, colorInfo = inspectColor(face, nameLbl)
+	local okName = matchName(name)
+	local okCM = matchCM(cm)
+
+	if CONFIG.IgnoreFavorites and isFav then
+		logColor(string.format("Skip '%s' (%.1f cm) -> %s", name, cm or 0, colorInfo))
+		return false
+	end
+
+	if not okName or not okCM then
+		logColor(string.format("Skip '%s' (%.1f cm) -> %s | nameOk=%s cmOk=%s", name, cm or 0, colorInfo, tostring(okName), tostring(okCM)))
+		return false
+	end
+
+	logColor(string.format("Target '%s' (%.1f cm) -> %s", name, cm or 0, colorInfo))
+	return true
 end
 
 local function getButton(target)
@@ -186,13 +255,55 @@ local function doubleClick(face, name, cm)
 	return true
 end
 
-local function scrollBox(box, ticks)
+local function scanCurrentPosition(retries)
+	local totalInPos = 0
+	while _G.FishDoubleClick.running do
+		local yours = findYours()
+		if not yours then return totalInPos, false end
+		local box = getClipBox(yours)
+		local passClicks = 0
+
+		for _, item in ipairs(safe(function() return yours:GetChildren() end) or {}) do
+			if not _G.FishDoubleClick.running then break end
+			local face = item:FindFirstChild("Face")
+			local nameLbl = face and face:FindFirstChild("FishName")
+			if not (face and nameLbl and isShown(item) and isShown(face) and isVisibleInBox(face, box)) then
+				continue
+			end
+
+			local id = tostring(prop(item, "Name") or "")
+			if (retries[id] or 0) >= MAX_RETRIES then continue end
+
+			local raw = tostring(prop(nameLbl, "Text") or "")
+			local clean = string.match(raw, "^%s*(.-)%s*$")
+			if clean ~= "" and shouldClick(face, nameLbl, clean) then
+				if doubleClick(face, clean, getCM(face)) then
+					retries[id] = (retries[id] or 0) + 1
+					passClicks += 1
+					totalInPos += 1
+					task.wait(0.04)
+				elseif not _G.FishDoubleClick.running then
+					return totalInPos, false
+				end
+			end
+		end
+
+		if passClicks == 0 then
+			return totalInPos, true
+		end
+		task.wait(0.12)
+	end
+	return totalInPos, false
+end
+
+local function scrollStepDown(box)
 	if type(mousescroll) ~= "function" or not isrbxactive() then return false end
 	local bp, bs = prop(box, "AbsolutePosition"), prop(box, "AbsoluteSize")
 	if not (bp and bs) then return false end
 	pcall(mousemoveabs, bp.X + bs.X * 0.5, bp.Y + bs.Y * 0.5)
-	task.wait(0.05)
-	pcall(mousescroll, ticks)
+	task.wait(0.04)
+	pcall(mousescroll, SCROLL_TICKS)
+	task.wait(SCROLL_SETTLE_DELAY)
 	return true
 end
 
@@ -224,48 +335,26 @@ local function runPass(passIndex)
 			break
 		end
 
-		local box = getClipBox(yours)
-		local roundClicks = 0
+		local posClicks, okScan = scanCurrentPosition(retries)
+		if not okScan then break end
+		clicks += posClicks
 
-		for _, item in ipairs(safe(function() return yours:GetChildren() end) or {}) do
-			if not _G.FishDoubleClick.running then break end
-			local face = item:FindFirstChild("Face")
-			local nameLbl = face and face:FindFirstChild("FishName")
-			if not (face and nameLbl and isShown(item) and isShown(face) and isVisibleInBox(face, box)) then
-				continue
-			end
-
-			local id = tostring(prop(item, "Name") or "")
-			if (retries[id] or 0) >= MAX_RETRIES then continue end
-
-			local raw = tostring(prop(nameLbl, "Text") or "")
-			local clean = string.match(raw, "^%s*(.-)%s*$")
-			if clean ~= "" and shouldClick(face, clean) then
-				if doubleClick(face, clean, getCM(face)) then
-					retries[id] = (retries[id] or 0) + 1
-					clicks += 1
-					roundClicks += 1
-					emptyScrolls = 0
-					task.wait(0.04)
-				elseif not _G.FishDoubleClick.running then
-					break
-				end
-			end
-		end
-
-		if not _G.FishDoubleClick.running then break end
-
-		if roundClicks > 0 then
-			task.wait(0.15)
-		elseif emptyScrolls >= MAX_EMPTY_SCROLLS then
-			log(string.format("Pass #%d finished.", passIndex))
-			break
-		elseif scrollBox(box, SCROLL_TICKS) then
-			emptyScrolls += 1
-			log(string.format("Scrolled down (%d)", SCROLL_TICKS))
-			task.wait(0.35)
+		if posClicks > 0 then
+			emptyScrolls = 0
 		else
-			break
+			if emptyScrolls >= MAX_EMPTY_SCROLLS then
+				log(string.format("Pass #%d finished.", passIndex))
+				break
+			end
+			local freshYours = findYours()
+			if not freshYours then break end
+			local box = getClipBox(freshYours)
+			if scrollStepDown(box) then
+				emptyScrolls += 1
+				log(string.format("Step scroll (%d) -> scanning", SCROLL_TICKS))
+			else
+				break
+			end
 		end
 	end
 
@@ -304,9 +393,10 @@ local ok, err = pcall(function()
 			local nameLbl = face and face:FindFirstChild("FishName")
 			if face and nameLbl and isShown(item) and isShown(face) and isVisibleInBox(face, box) then
 				local clean = string.match(tostring(prop(nameLbl, "Text") or ""), "^%s*(.-)%s*$")
-				if isFavorite(face) then
+				local fav = inspectColor(face, nameLbl)
+				if fav then
 					remFavs += 1
-				elseif clean ~= "" and shouldClick(face, clean) then
+				elseif clean ~= "" and shouldClick(face, nameLbl, clean) then
 					remTargets += 1
 				end
 			end
