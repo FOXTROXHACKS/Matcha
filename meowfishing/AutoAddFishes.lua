@@ -1,4 +1,4 @@
---AutoAddFishes v1
+--AutoAddFishes v1.1
 -- ==========================================
 -- CONFIG
 -- ==========================================
@@ -111,20 +111,17 @@ end
 local function toRGB255(col)
 	if not col then return nil end
 	local t = typeof and typeof(col) or type(col)
+	local r, g, b
 	if t == "Color3" or t == "userdata" then
-		local r, g, b = safe(function() return col.R, col.G, col.B end)
-		if r and g and b then
-			local scale = (r <= 1 and g <= 1 and b <= 1) and 255 or 1
-			return math.round(r * scale), math.round(g * scale), math.round(b * scale)
-		end
+		r, g, b = prop(col, "R"), prop(col, "G"), prop(col, "B")
 	elseif t == "table" then
-		local r = col.R or col.r or col[1]
-		local g = col.G or col.g or col[2]
-		local b = col.B or col.b or col[3]
-		if type(r) == "number" and type(g) == "number" and type(b) == "number" then
-			local scale = (r <= 1 and g <= 1 and b <= 1) and 255 or 1
-			return math.round(r * scale), math.round(g * scale), math.round(b * scale)
-		end
+		r = col.R or col.r or col[1]
+		g = col.G or col.g or col[2]
+		b = col.B or col.b or col[3]
+	end
+	if type(r) == "number" and type(g) == "number" and type(b) == "number" then
+		local scale = (r <= 1 and g <= 1 and b <= 1) and 255 or 1
+		return math.floor(r * scale + 0.5), math.floor(g * scale + 0.5), math.floor(b * scale + 0.5)
 	end
 	return nil
 end
