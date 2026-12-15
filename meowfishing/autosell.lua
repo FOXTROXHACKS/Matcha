@@ -1,23 +1,22 @@
 ------------------------------ AJUSTES
-local BATCH_SIZE          = 15       -- Cuántos IDs enviar por llamada a InvokeServer (cámbialo a tu gusto)
+local BATCH_SIZE          = 50       -- How many fish to do per sale
 local BATCH_DELAY         = 0.35     -- Pausa entre lotes de venta
 
 local SHOP_CF             = { -138.44, 5.82, 2033.29, -0.86, 0, -0.51, 0, 1, 0, 0.51, 0, -0.86 }
 local SHOP_POS            = { -138.55, 5.82, 2033.42 }
-local RETURN_TO_POS       = true     -- true: vuelve a donde estabas al terminar
-local RESTORE_MOUSE       = true     -- true: devuelve el mouse a su posición guardada
-local OPEN_BAG_KEY        = 0x32     -- Tecla #2 para abrir/cerrar mochila (nil si no quieres pulsarla)
-local CLOSE_BAG_AFTER     = true     -- true: vuelve a pulsar #2 después de vender para cerrar la mochila
-local AFTER_BAG_WAIT      = 0.5      -- Espera tras pulsar #2
-local SCROLL_WHEEL_TICKS  = -5       -- Negativo = bajar con mousescroll
-local SCROLL_STEP_DELAY   = 0.30     -- Pausa tras cada scroll down
-local MAX_EMPTY_SCROLLS   = 4        -- Scrolls seguidos sin IDs nuevos antes de terminar el escaneo
-local MAX_SCROLL_ROUNDS   = 60       -- Tope de scrolls por seguridad
-local AFTER_TP_WAIT       = 0.7      -- Espera tras hacer TP a la tienda antes de vender
-local WAIT_AFTER_SELL     = 2.0      -- Espera en la tienda tras terminar de vender y antes de regresar
-local PAUSE_AUTOFISH      = true     -- Pausa y reactiva _G.MeowAutoReel si está activo
+local RETURN_TO_POS       = true
+local RESTORE_MOUSE       = true
+local OPEN_BAG_KEY        = 0x32
+local CLOSE_BAG_AFTER     = true
+local AFTER_BAG_WAIT      = 0.5
+local SCROLL_WHEEL_TICKS  = -5
+local SCROLL_STEP_DELAY   = 0.30
+local MAX_EMPTY_SCROLLS   = 4
+local MAX_SCROLL_ROUNDS   = 60
+local AFTER_TP_WAIT       = 0.7
+local WAIT_AFTER_SELL     = 2.0
+local PAUSE_AUTOFISH      = true
 
--- Filtro opcional por color del corazón favorito ([200, 86, 107])
 local SKIP_FAV_COLOR      = true
 local FAV_RGB             = { 200, 86, 107 }
 local COLOR_TOLERANCE     = 3
@@ -41,7 +40,7 @@ local CONFIG = {
 	},
 }
 
------------------------------- UTILIDADES
+------------------------------
 local player = game:GetService("Players").LocalPlayer
 local grid = player.PlayerGui.Hotbar.Window.Bag.Sheet.Grid
 local sellRemote = game:GetService("ReplicatedStorage").Shop.Sell
@@ -228,7 +227,7 @@ local function scanGrid(collectedIds, seenAllSet)
 	return newCandidates
 end
 
------------------------------- FLUJO PRINCIPAL
+------------------------------
 local pausedByUs, prevEnabled = false, nil
 local af = _G.MeowAutoReel
 if PAUSE_AUTOFISH and af and af.running then
@@ -260,7 +259,7 @@ if OPEN_BAG_KEY then
 	task.wait(AFTER_BAG_WAIT)
 end
 
--- 2. Escanear -> mousescroll -> nuevos IDs -> repetir hasta que ya no salgan IDs nuevos
+-- 2. Escanear > mousescroll > nuevos ID > repetir hasta que ya no salgan IDs nuevos
 local clipBox = findClipContainer(grid)
 local collectedIds, seenAllSet = {}, {}
 
@@ -296,7 +295,7 @@ for round = 1, MAX_SCROLL_ROUNDS do
 	end
 end
 
--- 3. Ir a la tienda, vender en lotes, pulsar #2 para cerrar mochila, esperar 2s y volver
+-- 3. Ir a tienda, vender lote, pulsar #2 para cerrar mochila, esperar 2s y volver
 if #collectedIds > 0 then
 	local shopCF  = safe(function() return CFrame.new(table.unpack(SHOP_CF)) end)
 	local shopPos = safe(function() return Vector3.new(table.unpack(SHOP_POS)) end)
