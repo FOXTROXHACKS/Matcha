@@ -1,3 +1,4 @@
+task.wait(3)
 ------------------------------ AJUSTES
 local BATCH_SIZE          = 50       -- How many fish to do per sale
 local BATCH_DELAY         = 0.35     -- Pausa entre lotes de venta
