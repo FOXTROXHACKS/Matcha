@@ -1,15 +1,15 @@
 --[[
 -- Al3x Testing
 LOG_TIMER = true
-Sell_Interval       = 0.5 --add outside loadstring
-START_DELAY         = 3--add outside loadstring
-CONFIG = { --add outside loadstring
+Sell_Interval       = 1--time in minutes to do the sell cycle
+START_DELAY         = 3 -- seconds before starting script
+CONFIG = {
 	CM = {
 		Enabled = true,
 		Rule = "Under", -- "Under" | "UnderOrEqual" | "Over" | "OverOrEqual"
-		Value = 200, --value in Centimeters
+		Value = 200, --Size of fish you want it to sell
 	},
-	NameMode = "Ignore", -- "Ignore" | "Only" | "None"
+	NameMode = "Ignore", -- "Ignore" | "Only" | "None" (names you want it to ignore when selling)
 	Names = {
 		"Papewing Dragon",
 		"Tidesaw",
