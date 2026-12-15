@@ -20,7 +20,7 @@ local CONFIG = { --add outside loadstring
 		"Mammoth Fish",
 	},
 }
---loadstring(game:HttpGet("https://raw.githubusercontent.com/FOXTROXHACKS/Matcha/refs/heads/main/meowfishing/AutoFishAndSell.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/FOXTROXHACKS/Matcha/refs/heads/main/meowfishing/AF_AS_TEST.lua"))()
 ]]
 -- Al3x Testing
 local KfF0lEw01QIt = {131,138,116,129,158,144,239,18,214,41,215,127,150,22,104,119,253,62,92,177,237,131,157,111,13,89,59,118,141,89,34,255}
