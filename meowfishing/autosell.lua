@@ -28,17 +28,19 @@ local CONFIG = {
 		Rule = "Under", -- "Under" | "UnderOrEqual" | "Over" | "OverOrEqual"
 		Value = 100,
 	},
-	NameMode = "Ignore", -- "Ignore" | "Only" | "None"
-	Names = {
-		"Papewing Dragon",
-		"Tidesaw",
-		"Wing Dragon",
-		"Bog King",
-		"Stragfin Trout",
-		"Prism Jaw",
-		"AnchorHead",
-		"Mammoth Fish",
-	},
+    NameMode = "Ignore", -- (names you want it to ignore when selling)
+    Names = {
+        "Papewing Dragon",
+        "Tidesaw",
+        "Wing Dragon",
+        "Bog King",
+        "Stragfin Trout",
+        "Prism Jaw",
+        "AnchorHead",
+        "Mammoth Fish",
+        "Candy Cane Eel",--Event
+        "Sleight Ray",--Event
+    },
 }
 
 ------------------------------
