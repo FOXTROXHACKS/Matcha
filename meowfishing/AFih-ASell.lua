@@ -9,17 +9,19 @@ CONFIG = {
 		Rule = "Under", -- "Under" | "UnderOrEqual" | "Over" | "OverOrEqual"
 		Value = 200, --Size of fish you want it to sell
 	},
-	NameMode = "Ignore", -- "Ignore" | "Only" | "None" (names you want it to ignore when selling)
-	Names = {
-		"Papewing Dragon",
-		"Tidesaw",
-		"Wing Dragon",
-		"Bog King",
-		"Stragfin Trout",
-		"Prism Jaw",
-		"AnchorHead",
-		"Mammoth Fish",
-	},
+    NameMode = "Ignore", -- (names you want it to ignore when selling)
+    Names = {
+        "Papewing Dragon",
+        "Tidesaw",
+        "Wing Dragon",
+        "Bog King",
+        "Stragfin Trout",
+        "Prism Jaw",
+        "AnchorHead",
+        "Mammoth Fish",
+        "Candy Cane Eel",--Event
+        "Sleight Ray",--Event
+    },
 }
 loadstring(game:HttpGet("https://raw.githubusercontent.com/FOXTROXHACKS/Matcha/refs/heads/main/meowfishing/AFih-ASell.lua"))()
 ]]
