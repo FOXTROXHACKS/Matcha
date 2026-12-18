@@ -16,7 +16,7 @@ local MAX_EMPTY_SCROLLS   = 4
 local MAX_SCROLL_ROUNDS   = 60
 local AFTER_TP_WAIT       = 0.7
 local WAIT_AFTER_SELL     = 2.0
-local PAUSE_AUTOFISH      = true
+local PAUSE_AUTOFISH      = false
 
 local SKIP_FAV_COLOR      = true
 local FAV_RGB             = { 200, 86, 107 }
@@ -26,7 +26,7 @@ local CONFIG = {
 	CM = {
 		Enabled = true,
 		Rule = "Under", -- "Under" | "UnderOrEqual" | "Over" | "OverOrEqual"
-		Value = 200,
+		Value = 100,
 	},
 	NameMode = "Ignore", -- "Ignore" | "Only" | "None"
 	Names = {
