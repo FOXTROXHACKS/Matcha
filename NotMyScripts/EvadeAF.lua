@@ -30,7 +30,7 @@ local section = tab:Section("Auto Farm", "Full")
 local toggle = section:Toggle("Auto Farm", true, function(state)
     autoFarm = state
 end)
-toggle:AddKeybind("q", "Toggle")
+toggle:AddKeybind("p", "Toggle")
 
 -- Anti-AFK: pulsa W (keycode 87) 0.1s cada 100s
 task.spawn(function()
@@ -107,7 +107,8 @@ task.spawn(function()
         -- busca un objeto "Skull" en la carpeta Tickets
         local target = nil
         for _, v in ipairs(tickets:GetDescendants()) do
-            if v.Name == "Skull" and v:IsA("BasePart") and v.Parent ~= nil then
+            --if v.Name == "Skull" and v:IsA("BasePart") and v.Parent ~= nil then
+            if v.Name == "HumanoidRootPart" and v:IsA("MeshPart") and v.Parent ~= nil then
                 target = v
                 break
             end
